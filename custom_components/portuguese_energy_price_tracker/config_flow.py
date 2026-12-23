@@ -57,7 +57,7 @@ def _invoice_schema(current: Mapping[str, Any]) -> dict:
             selector.NumberSelectorConfig(
                 min=-0.1,
                 max=0.1,
-                step=0.0001,
+                step="any",
                 unit_of_measurement="€/kWh",
                 mode=selector.NumberSelectorMode.BOX,
             )
