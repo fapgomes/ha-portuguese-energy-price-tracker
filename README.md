@@ -1,8 +1,8 @@
 # Portuguese Energy Price Tracker for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/custom-components/hacs)
-[![GitHub Release](https://img.shields.io/github/release/fapgomes/portuguese_energy_price_tracker_ha_integration.svg)](https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration/releases)
-[![License](https://img.shields.io/github/license/fapgomes/portuguese_energy_price_tracker_ha_integration.svg)](https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/release/fapgomes/ha-portuguese-energy-price-tracker.svg)](https://github.com/fapgomes/ha-portuguese-energy-price-tracker/releases)
+[![License](https://img.shields.io/github/license/fapgomes/ha-portuguese-energy-price-tracker.svg)](https://github.com/fapgomes/ha-portuguese-energy-price-tracker/blob/main/LICENSE)
 
 A Home Assistant custom integration that tracks real-time electricity prices for Portuguese energy providers. Calculates hourly prices from OMIE market data using provider-specific formulas.
 
@@ -51,7 +51,7 @@ A Home Assistant custom integration that tracks real-time electricity prices for
 2. Click on "Integrations"
 3. Click the three dots in the top right corner
 4. Select "Custom repositories"
-5. Add this repository URL: `https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration`
+5. Add this repository URL: `https://github.com/fapgomes/ha-portuguese-energy-price-tracker`
 6. Select category: "Integration"
 7. Click "Add"
 8. Find "Portuguese Energy Price Tracker" in HACS and click "Download"
@@ -59,7 +59,7 @@ A Home Assistant custom integration that tracks real-time electricity prices for
 
 ### Manual Installation
 
-1. Download the latest release from [GitHub releases](https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration/releases)
+1. Download the latest release from [GitHub releases](https://github.com/fapgomes/ha-portuguese-energy-price-tracker/releases)
 2. Copy the `custom_components/portuguese_energy_price_tracker` folder to your `custom_components` directory
 3. Restart Home Assistant
 
@@ -247,5 +247,5 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and changes.
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration/issues)
+- **Issues**: [GitHub Issues](https://github.com/fapgomes/ha-portuguese-energy-price-tracker/issues)
 - **Buy me a coffee**: if this integration is useful to you, consider [supporting the project](https://buymeacoffee.com/fapgomes) ☕

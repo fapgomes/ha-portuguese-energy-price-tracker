@@ -406,4 +406,4 @@ data:
 ## Support
 
 For issues, questions, or feature requests:
-- [GitHub Issues](https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration/issues)
+- [GitHub Issues](https://github.com/fapgomes/ha-portuguese-energy-price-tracker/issues)

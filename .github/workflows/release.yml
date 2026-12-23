@@ -91,7 +91,7 @@ jobs:
           **Installation via HACS:**
           1. Go to HACS → Integrations
           2. Click three dots → Custom repositories
-          3. Add: `fapgomes/portuguese_energy_price_tracker_ha_integration`
+          3. Add: `fapgomes/ha-portuguese-energy-price-tracker`
           4. Category: Integration
           5. Install and restart Home Assistant
 

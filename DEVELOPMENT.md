@@ -11,8 +11,8 @@ This guide explains how to set up a local development environment for the Portug
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/joaofernandes/portuguese_energy_price_tracker_ha_integration.git
-   cd portuguese_energy_price_tracker_ha_integration
+   git clone https://github.com/fapgomes/ha-portuguese-energy-price-tracker.git
+   cd ha-portuguese-energy-price-tracker
    ```
 
 2. **Start the development environment**:

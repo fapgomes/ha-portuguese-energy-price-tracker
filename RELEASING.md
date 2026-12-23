@@ -205,7 +205,7 @@ git push origin main
 git push origin v2.0.1
 
 # 4. Create release manually on GitHub
-# Go to: https://github.com/joaofernandes/portuguese_energy_price_tracker_ha_integration/releases/new
+# Go to: https://github.com/fapgomes/ha-portuguese-energy-price-tracker/releases/new
 # - Choose tag: v2.0.1
 # - Title: v2.0.1
 # - Description: Copy from CHANGELOG.md

@@ -259,7 +259,7 @@ docker-compose up -d
 6. Once HACS is configured, add custom repositories:
    - Go to **HACS → Integrations**
    - Click the **three dots menu → Custom repositories**
-   - Add: `fapgomes/portuguese_energy_price_tracker_ha_integration`
+   - Add: `fapgomes/ha-portuguese-energy-price-tracker`
    - Category: **Integration**
    - Click **Add**
 

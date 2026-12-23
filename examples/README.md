@@ -282,6 +282,6 @@ Have a cool dashboard example? Submit a PR with your YAML file and description!
 ## Support
 
 For issues with:
-- **This integration**: https://github.com/joaofernandes/portuguese_energy_price_tracker_ha_integration/issues
+- **This integration**: https://github.com/fapgomes/ha-portuguese-energy-price-tracker/issues
 - **ApexCharts Card**: https://github.com/RomRider/apexcharts-card/issues
 - **Home Assistant**: https://community.home-assistant.io/
