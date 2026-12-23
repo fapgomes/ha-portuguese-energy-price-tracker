@@ -83,6 +83,7 @@ If you already have [joaofernandes/portuguese_energy_price_tracker_ha_integratio
 4. Follow the configuration flow:
    - **Provider**: Select your energy provider
    - **Tariff**: Choose your tariff plan
+   - **Contracted Power**: Optional; up to 6.9 kVA, the next form suggests the settings for the reduced VAT
    - **Display Name**: Custom name for this configuration (optional)
    - **VAT Rate**: VAT percentage (default: 23)
 
@@ -90,7 +91,7 @@ If you already have [joaofernandes/portuguese_energy_price_tracker_ha_integratio
 
 Two optional settings, available on setup and under **Configure**, bring the price closer to what you are billed:
 
-- **Reduced VAT**: contracts up to 6.9 kVA pay 6% VAT on the first 200 kWh of each 30 days, and the normal rate above that. Choose your **grid import energy sensor** (it needs long-term statistics, as in the Energy dashboard) and the **first day of the billing cycle**. The sensors with VAT use 6% until the cycle's allowance is used; the change then applies to the whole day's prices shown, including the hours already past. Without a sensor, the VAT rate is fixed.
+- **Reduced VAT**: in mainland Portugal, contracts up to 6.9 kVA pay 6% VAT on the first 200 kWh of each 30 days, and the normal rate above that. Choose your **grid import energy sensor** (it needs long-term statistics, as in the Energy dashboard) and the **first day of the billing cycle**. If you fill in the **contracted power**, the sensor is suggested from your Energy dashboard; when another tariff is already set up, its sensor and day are suggested instead. The sensors with VAT use 6% until the cycle's allowance is used; the change then applies to the whole day's prices shown, including the hours already past. Without a sensor, the VAT rate is fixed.
 - **Price adjustment**: an amount in €/kWh, without VAT, added to the energy price. To work it out, subtract the average `provider_price` of the invoice period from the energy price on the invoice.
 
 If the consumption cannot be read, the normal VAT rate is used and a warning is logged. Cost already recorded by the Energy dashboard is not recalculated, and fixed charges (power, taxes, audiovisual contribution) are not included.

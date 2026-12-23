@@ -1,7 +1,7 @@
 {
   "domain": "portuguese_energy_price_tracker",
   "name": "Portuguese Energy Price Tracker",
-  "after_dependencies": ["recorder"],
+  "after_dependencies": ["energy", "recorder"],
   "codeowners": ["@fapgomes"],
   "config_flow": true,
   "dependencies": [],

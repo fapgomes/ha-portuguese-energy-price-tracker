@@ -13,6 +13,12 @@ CONF_ENABLE_DEBUG: Final = "enable_debug"
 CONF_ENERGY_SENSOR: Final = "energy_sensor"
 CONF_CYCLE_START_DAY: Final = "cycle_start_day"
 CONF_PRICE_ADJUSTMENT: Final = "price_adjustment"
+CONF_CONTRACTED_POWER: Final = "contracted_power"
+
+# Contracted powers in low voltage (kVA)
+CONTRACTED_POWERS: Final = [
+    "1.15", "2.3", "3.45", "4.6", "5.75", "6.9", "10.35", "13.8", "17.25", "20.7", "27.6", "34.5", "41.4",
+]
 
 # Defaults
 DEFAULT_SCAN_INTERVAL: Final = 300  # 5 minutes

@@ -24,10 +24,17 @@ def keys(node: dict, prefix: str = "") -> set[str]:
 @pytest.mark.parametrize("name", ["strings.json", "translations/en.json", "translations/pt.json"])
 def test_new_options_have_texts(name):
     data = load(name)
-    for step in (data["config"]["step"]["options"], data["options"]["step"]["init"]):
+    for step in (data["config"]["step"]["options"], data["options"]["step"]["settings"]):
         assert NEW <= set(step["data"])
         assert NEW <= set(step["data_description"])
+    for step in (data["config"]["step"]["tariff"], data["options"]["step"]["init"]):
+        assert "contracted_power" in step["data"]
+        assert "contracted_power" in step["data_description"]
 
 
 def test_pt_has_the_same_keys_as_en():
     assert keys(load("translations/pt.json")) == keys(load("translations/en.json"))
+
+
+def test_en_is_the_same_as_strings():
+    assert load("translations/en.json") == load("strings.json")

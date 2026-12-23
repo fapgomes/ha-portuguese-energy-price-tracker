@@ -12,7 +12,11 @@
         "title": "Energy Price Tracker - Select Tariff",
         "description": "Choose the tariff type for {provider}. There are {tariff_count} tariffs available.",
         "data": {
-          "tariff": "Tariff Type"
+          "tariff": "Tariff Type",
+          "contracted_power": "Contracted power"
+        },
+        "data_description": {
+          "contracted_power": "Optional. In mainland Portugal, contracts up to 6.9 kVA pay a reduced VAT rate (6%) on part of the energy. With one of these powers, the next form suggests the sensor needed to apply it."
         }
       },
       "options": {
@@ -48,6 +52,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "Energy Price Tracker - Contracted Power",
+        "data": {
+          "contracted_power": "Contracted power"
+        },
+        "data_description": {
+          "contracted_power": "Optional. In mainland Portugal, contracts up to 6.9 kVA pay a reduced VAT rate (6%) on part of the energy. With one of these powers, the next form suggests the sensor needed to apply it."
+        }
+      },
+      "settings": {
         "title": "Energy Price Tracker - Options",
         "data": {
           "vat": "VAT Rate (%)",

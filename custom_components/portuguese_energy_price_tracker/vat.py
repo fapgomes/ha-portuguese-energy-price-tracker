@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from typing import Any
 
 REDUCED_VAT = 6
+REDUCED_VAT_MAX_KVA = 6.9
 REDUCED_KWH_PER_30_DAYS = 200
 
 

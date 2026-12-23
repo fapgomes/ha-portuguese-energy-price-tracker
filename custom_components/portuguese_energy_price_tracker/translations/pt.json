@@ -12,7 +12,11 @@
         "title": "Energy Price Tracker - Escolher tarifa",
         "description": "Escolha o tipo de tarifa de {provider}. Existem {tariff_count} disponíveis.",
         "data": {
-          "tariff": "Tipo de tarifa"
+          "tariff": "Tipo de tarifa",
+          "contracted_power": "Potência contratada"
+        },
+        "data_description": {
+          "contracted_power": "Opcional. Em Portugal continental, os contratos até 6,9 kVA pagam IVA reduzido (6%) em parte da energia. Com uma dessas potências, o formulário seguinte sugere o sensor necessário para o aplicar."
         }
       },
       "options": {
@@ -48,6 +52,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "Energy Price Tracker - Potência contratada",
+        "data": {
+          "contracted_power": "Potência contratada"
+        },
+        "data_description": {
+          "contracted_power": "Opcional. Em Portugal continental, os contratos até 6,9 kVA pagam IVA reduzido (6%) em parte da energia. Com uma dessas potências, o formulário seguinte sugere o sensor necessário para o aplicar."
+        }
+      },
+      "settings": {
         "title": "Energy Price Tracker - Opções",
         "data": {
           "vat": "Taxa de IVA (%)",
