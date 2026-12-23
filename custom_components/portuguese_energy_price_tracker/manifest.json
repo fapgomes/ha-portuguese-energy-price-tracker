@@ -1,10 +1,10 @@
 {
   "domain": "portuguese_energy_price_tracker",
   "name": "Portuguese Energy Price Tracker",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@fapgomes"],
   "config_flow": true,
   "dependencies": [],
-  "after_dependencies": ["recorder"],
   "documentation": "https://github.com/fapgomes/ha-portuguese-energy-price-tracker",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
