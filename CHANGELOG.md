@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-23
+
+### Added
+
+- **Contracted power**: an optional field in the setup and options forms. Up to 6.9 kVA, the next form suggests the settings for the reduced VAT: the energy sensor and billing cycle day of another configured tariff, or else the grid sensor of the Energy dashboard. Above 6.9 kVA, those fields are hidden. Existing entries do not change until their options are saved
+
+### Changed
+
+- The options are now in two steps: the contracted power, then the other settings
+
+
 ## [2.5.0] - 2026-12-23
 
 ### Added
