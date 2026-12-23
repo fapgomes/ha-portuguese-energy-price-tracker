@@ -43,11 +43,11 @@ def apply_price_options(
     """Copy prices, adding adjustment (€/kWh, without VAT) and the price with VAT."""
     result = []
     for p in prices:
-        price = round(p["price"] + adjustment, 5)
+        price = p["price"] + adjustment
         spot = p.get("spot_price")
         result.append({
             **p,
-            "price": price,
+            "price": round(price, 5),
             "price_w_vat": round(price * (1 + vat / 100), 5),
             "provider_price": round(p["provider_price"] + adjustment, 5),
             "spot_price": round(spot + adjustment, 5) if spot is not None else None,

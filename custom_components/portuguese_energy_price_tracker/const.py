@@ -10,6 +10,9 @@ CONF_DISPLAY_NAME: Final = "display_name"
 CONF_VAT: Final = "vat"
 CONF_INCLUDE_VAT: Final = "include_vat"
 CONF_ENABLE_DEBUG: Final = "enable_debug"
+CONF_ENERGY_SENSOR: Final = "energy_sensor"
+CONF_CYCLE_START_DAY: Final = "cycle_start_day"
+CONF_PRICE_ADJUSTMENT: Final = "price_adjustment"
 
 # Defaults
 DEFAULT_SCAN_INTERVAL: Final = 300  # 5 minutes
@@ -17,6 +20,8 @@ SCAN_INTERVAL: Final = DEFAULT_SCAN_INTERVAL
 DEFAULT_VAT: Final = 23
 DEFAULT_INCLUDE_VAT: Final = True
 DEFAULT_ENABLE_DEBUG: Final = False
+DEFAULT_CYCLE_START_DAY: Final = 1
+DEFAULT_PRICE_ADJUSTMENT: Final = 0.0  # €/kWh, without VAT
 
 # Supported providers and their tariffs (from HuggingFace Indexados.csv)
 # Provider names MUST match the 'nome' column in Indexados.csv exactly

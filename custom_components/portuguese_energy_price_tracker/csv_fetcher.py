@@ -76,7 +76,6 @@ class CSVDataFetcher:
         self,
         provider: str,
         tariff: str,
-        vat_rate: int,
         target_date: datetime | None = None,
         bypass_cache: bool = False,
     ) -> list[dict]:
@@ -89,13 +88,13 @@ class CSVDataFetcher:
         Args:
             provider: Provider name (key of PROVIDERS / TARIFFS)
             tariff: Tariff code (e.g., SIMPLE, BIHORARIO_DIARIO)
-            vat_rate: VAT percentage (e.g., 23)
             target_date: Date to fetch data for (defaults to today)
             bypass_cache: Force recalculation, ignore cache
 
         Returns:
-            List of price dicts with datetime, interval, period, price, price_w_vat,
-            provider_price, spot_price, market_price and tar_cost
+            List of price dicts with datetime, interval, period, price, provider_price,
+            spot_price, market_price and tar_cost, before each entry's VAT and adjustment
+            (see vat.apply_price_options)
         """
         if target_date is None:
             target_date = dt_util.now()
@@ -175,8 +174,7 @@ class CSVDataFetcher:
                 "datetime": dt_obj.isoformat(),
                 "interval": interval_str,
                 "period": values["period"],
-                "price": round(values["price"], 5),
-                "price_w_vat": round(values["price"] * (1 + vat_rate / 100), 5),
+                "price": values["price"],  # rounded in vat.apply_price_options
                 "provider_price": round(values["provider_price"], 5),
                 "spot_price": round(spot_price, 5) if spot_price is not None else None,
                 "market_price": round(float(row.get("OMIE", 0)) / 1000, 5),  # €/MWh -> €/kWh

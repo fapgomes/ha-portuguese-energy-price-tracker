@@ -50,3 +50,9 @@ def test_input_is_not_modified():
     source = [dict(PRICE)]
     apply_price_options(source, 0.018, 6)
     assert source == [PRICE]
+
+
+def test_vat_is_applied_before_rounding():
+    """As in 2.4.1: 0.123456 * 1.23 = 0.15185, but 0.12346 * 1.23 = 0.15186."""
+    out = apply_price_options([{**PRICE, "price": 0.123456}], 0, 23)[0]
+    assert (out["price"], out["price_w_vat"]) == (0.12346, 0.15185)

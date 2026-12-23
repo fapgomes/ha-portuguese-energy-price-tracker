@@ -14,8 +14,20 @@ from homeassistant.util import dt as dt_util
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 
-from .const import CONF_ENABLE_DEBUG, DEFAULT_ENABLE_DEBUG, DOMAIN, SCAN_INTERVAL
+from .const import (
+    CONF_CYCLE_START_DAY,
+    CONF_ENABLE_DEBUG,
+    CONF_ENERGY_SENSOR,
+    CONF_PRICE_ADJUSTMENT,
+    DEFAULT_CYCLE_START_DAY,
+    DEFAULT_ENABLE_DEBUG,
+    DEFAULT_PRICE_ADJUSTMENT,
+    DOMAIN,
+    SCAN_INTERVAL,
+)
+from .consumption import CycleVat
 from .csv_fetcher import CSVDataFetcher
+from .vat import apply_price_options
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -615,6 +627,15 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
         self.display_name = entry.data.get("display_name", f"{self.provider} {self.tariff}")
         self.vat = entry.data.get("vat", 23)
         self.include_vat = entry.data.get("include_vat", True)
+        self.price_adjustment = entry.data.get(CONF_PRICE_ADJUSTMENT, DEFAULT_PRICE_ADJUSTMENT)
+
+        # Without an energy sensor the VAT rate is fixed
+        energy_sensor = entry.data.get(CONF_ENERGY_SENSOR)
+        self.cycle_vat = CycleVat(
+            self.vat,
+            energy_sensor,
+            int(entry.data.get(CONF_CYCLE_START_DAY, DEFAULT_CYCLE_START_DAY)),
+        ) if energy_sensor else None
 
         self.csv_fetcher = _get_shared_fetcher(hass)
 
@@ -647,7 +668,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
             today_prices = await self.csv_fetcher.get_prices(
                 provider=self.provider,
                 tariff=self.tariff,
-                vat_rate=self.vat,
                 target_date=None,  # Today
                 bypass_cache=False,
             )
@@ -659,7 +679,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
             tomorrow_prices = await self.csv_fetcher.get_prices(
                 provider=self.provider,
                 tariff=self.tariff,
-                vat_rate=self.vat,
                 target_date=tomorrow,
                 bypass_cache=False,
             )
@@ -679,7 +698,7 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                     f"Tomorrow's sensors will use default values (typically 0 for prices, empty for arrays)."
                 )
 
-            return self._process_prices(all_prices)
+            return self._process_prices(await self._apply_options(all_prices))
 
         except Exception as err:
             _LOGGER.error(f"[UPDATE] Error fetching data for {self.display_name}: {err}", exc_info=True)
@@ -698,7 +717,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 today_prices = await self.csv_fetcher.get_prices(
                     provider=self.provider,
                     tariff=self.tariff,
-                    vat_rate=self.vat,
                     target_date=None,  # Today
                     bypass_cache=bypass_cache,
                 )
@@ -708,7 +726,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 tomorrow_prices = await self.csv_fetcher.get_prices(
                     provider=self.provider,
                     tariff=self.tariff,
-                    vat_rate=self.vat,
                     target_date=tomorrow,
                     bypass_cache=bypass_cache,
                 )
@@ -722,7 +739,7 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 )
 
                 # Update coordinator data with combined prices
-                self.async_set_updated_data(self._process_prices(all_prices))
+                self.async_set_updated_data(self._process_prices(await self._apply_options(all_prices)))
 
             else:
                 # Refreshing a specific date
@@ -734,7 +751,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 prices = await self.csv_fetcher.get_prices(
                     provider=self.provider,
                     tariff=self.tariff,
-                    vat_rate=self.vat,
                     target_date=target_date,
                     bypass_cache=bypass_cache,
                 )
@@ -745,7 +761,7 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
 
                 # Only update coordinator if refreshing today
                 if target_date.date() == dt_util.now().date():
-                    self.async_set_updated_data(self._process_prices(prices))
+                    self.async_set_updated_data(self._process_prices(await self._apply_options(prices)))
 
         except Exception as err:
             _LOGGER.error(
@@ -753,6 +769,13 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 exc_info=True
             )
             raise
+
+    async def _apply_options(self, prices: list[dict]) -> list[dict]:
+        """Apply this entry's VAT rate and price adjustment to the shared prices."""
+        vat = self.vat
+        if self.cycle_vat:
+            vat = await self.cycle_vat.async_rate(self.hass, dt_util.now().date())
+        return apply_price_options(prices, self.price_adjustment, vat)
 
     def _process_prices(self, prices: list[dict]) -> dict:
         """Process price data and calculate current/today's min/max."""

@@ -106,7 +106,7 @@ def test_month_to_date_and_year_rows(tmp_path: Path):
 def test_get_prices_end_to_end(tmp_path: Path):
     fetcher = CSVDataFetcher(FakeSession(), tmp_path)
     prices = run(fetcher.get_prices(
-        "Iberdrola | Simples Indexado", "SIMPLE", 23, target_date=datetime(2026, 10, 2, tzinfo=TZ)
+        "Iberdrola | Simples Indexado", "SIMPLE", target_date=datetime(2026, 10, 2, tzinfo=TZ)
     ))
     assert len(prices) == 96
     p = prices[0]
@@ -120,7 +120,7 @@ def test_get_prices_end_to_end(tmp_path: Path):
     assert p["provider_price"] == pytest.approx(expected_provider, abs=1e-5)
     expected_price = expected_provider + 0.0607 + 0.0020666
     assert p["price"] == pytest.approx(expected_price, abs=1e-5)
-    assert p["price_w_vat"] == pytest.approx(expected_price * 1.23, abs=1e-5)
+    assert "price_w_vat" not in p  # depends on each entry, so it must not be in the shared cache
     assert p["spot_price"] == pytest.approx(0.08 * 1.1674 + 0.025 + 0.00194 + 0.0607 + 0.0020666, abs=1e-5)
 
 
@@ -129,13 +129,13 @@ def test_get_prices_missing_constant_returns_empty(tmp_path: Path, caplog):
     session.bodies[HF_CONSTANTS_CSV] = session.bodies[HF_CONSTANTS_CSV].replace("Iberdrola_mFRR", "renamed")
     fetcher = CSVDataFetcher(session, tmp_path)
     prices = run(fetcher.get_prices(
-        "Iberdrola | Simples Indexado", "SIMPLE", 23, target_date=datetime(2026, 10, 2, tzinfo=TZ)
+        "Iberdrola | Simples Indexado", "SIMPLE", target_date=datetime(2026, 10, 2, tzinfo=TZ)
     ))
     assert prices == []
     assert "Iberdrola_mFRR" in caplog.text
 
 
-IBERDROLA = ("Iberdrola | Simples Indexado", "SIMPLE", 23)
+IBERDROLA = ("Iberdrola | Simples Indexado", "SIMPLE")
 
 
 def test_unchanged_manifest_keeps_data(tmp_path: Path):
@@ -208,7 +208,7 @@ def test_concurrent_entries_load_data_once(tmp_path: Path):
     async def both():
         return await asyncio.gather(
             fetcher.get_prices(*IBERDROLA, target_date=day),
-            fetcher.get_prices("EDP | Eletricidade Indexada Horária", "SIMPLE", 23, target_date=day),
+            fetcher.get_prices("EDP | Eletricidade Indexada Horária", "SIMPLE", target_date=day),
         )
 
     iberdrola, edp = run(both())

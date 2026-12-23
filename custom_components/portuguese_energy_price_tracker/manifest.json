@@ -4,6 +4,7 @@
   "codeowners": ["@fapgomes"],
   "config_flow": true,
   "dependencies": [],
+  "after_dependencies": ["recorder"],
   "documentation": "https://github.com/fapgomes/portuguese_energy_price_tracker_ha_integration",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
