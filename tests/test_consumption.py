@@ -47,7 +47,7 @@ def rate(monkeypatch):
             return reading
 
         monkeypatch.setattr(consumption, "async_cycle_kwh", read)
-        return asyncio.run(cycle_vat.async_rate(None, TODAY))
+        return asyncio.run(cycle_vat.async_rates(None, TODAY))[0]
 
     return _rate
 
@@ -75,3 +75,17 @@ def test_warns_again_after_recovering(rate, caplog):
     caplog.set_level(logging.WARNING)
     rate(None), rate(10.0), rate(None)
     assert caplog.text.count("sensor.grid") == 2
+
+
+@pytest.mark.parametrize("used, expected", [(250.0, (23, 6)), (10.0, (6, 6)), (None, (23, 23))])
+def test_next_cycle_starts_with_a_new_allowance(monkeypatch, used, expected):
+    """Unless the consumption is unknown, when the normal rate applies throughout."""
+    async def read(hass, entity_id, cycle_start):
+        return used
+
+    monkeypatch.setattr(consumption, "async_cycle_kwh", read)
+    vat, next_cycle = asyncio.run(
+        CycleVat(23, "sensor.grid", 21).async_rates(None, date(2026, 12, 20))
+    )
+    assert next_cycle[0] == date(2026, 12, 21)
+    assert (vat, next_cycle[1]) == expected

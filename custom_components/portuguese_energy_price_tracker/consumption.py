@@ -49,8 +49,11 @@ class CycleVat:
         self._start_day = start_day
         self._warned = False
 
-    async def async_rate(self, hass, today: date) -> float:
-        """Return the rate (%) in force; the normal one when the consumption is unknown."""
+    async def async_rates(self, hass, today: date) -> tuple[float, tuple[date, float]]:
+        """Return the rate (%) in force, and the next cycle's first day and rate.
+
+        Both are the normal rate when the consumption is unknown.
+        """
         start, end = cycle_bounds(today, self._start_day)
         reason = "it has no long-term statistics"
         try:
@@ -67,4 +70,9 @@ class CycleVat:
             self._warned = True
         else:
             self._warned = False
-        return effective_vat(self._normal, used, allowance_kwh(start, end))
+        allowance = allowance_kwh(start, end)
+        next_used = None if used is None else 0
+        return (
+            effective_vat(self._normal, used, allowance),
+            (end, effective_vat(self._normal, next_used, allowance)),
+        )

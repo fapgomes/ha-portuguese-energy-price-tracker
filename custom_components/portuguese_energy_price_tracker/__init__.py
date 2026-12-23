@@ -772,10 +772,10 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
 
     async def _apply_options(self, prices: list[dict]) -> list[dict]:
         """Apply this entry's VAT rate and price adjustment to the shared prices."""
-        vat = self.vat
+        vat, next_cycle = self.vat, None
         if self.cycle_vat:
-            vat = await self.cycle_vat.async_rate(self.hass, dt_util.now().date())
-        return apply_price_options(prices, self.price_adjustment, vat)
+            vat, next_cycle = await self.cycle_vat.async_rates(self.hass, dt_util.now().date())
+        return apply_price_options(prices, self.price_adjustment, vat, next_cycle)
 
     def _process_prices(self, prices: list[dict]) -> dict:
         """Process price data and calculate current/today's min/max."""

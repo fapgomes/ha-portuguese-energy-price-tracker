@@ -38,17 +38,27 @@ def effective_vat(normal: float, used_kwh: float | None, allowance: float) -> fl
 
 
 def apply_price_options(
-    prices: list[dict[str, Any]], adjustment: float, vat: float
+    prices: list[dict[str, Any]],
+    adjustment: float,
+    vat: float,
+    next_cycle: tuple[date, float] | None = None,
 ) -> list[dict[str, Any]]:
-    """Copy prices, adding adjustment (€/kWh, without VAT) and the price with VAT."""
+    """Copy prices, adding adjustment (€/kWh, without VAT) and the price with VAT.
+
+    next_cycle is the first day of the next billing cycle and its VAT rate; the
+    prices from that day on use it instead of vat.
+    """
     result = []
     for p in prices:
         price = p["price"] + adjustment
         spot = p.get("spot_price")
+        rate = vat
+        if next_cycle and date.fromisoformat(p["datetime"][:10]) >= next_cycle[0]:
+            rate = next_cycle[1]
         result.append({
             **p,
             "price": round(price, 5),
-            "price_w_vat": round(price * (1 + vat / 100), 5),
+            "price_w_vat": round(price * (1 + rate / 100), 5),
             "provider_price": round(p["provider_price"] + adjustment, 5),
             "spot_price": round(spot + adjustment, 5) if spot is not None else None,
         })

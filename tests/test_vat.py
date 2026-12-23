@@ -45,6 +45,16 @@ def test_spot_price_is_adjusted_when_present():
     assert apply_price_options([{**PRICE, "spot_price": 0.25}], -0.01, 23)[0]["spot_price"] == 0.24
 
 
+def test_next_cycle_has_its_own_rate():
+    """On the last day of a cycle, tomorrow's prices belong to the next one."""
+    prices = [
+        {**PRICE, "datetime": "2026-12-20T23:45:00+00:00"},
+        {**PRICE, "datetime": "2026-12-21T00:00:00+00:00"},
+    ]
+    out = apply_price_options(prices, 0, 23, next_cycle=(date(2026, 12, 21), 6))
+    assert [p["price_w_vat"] for p in out] == [0.246, 0.212]
+
+
 def test_input_is_not_modified():
     """The dicts live in a cache shared by all config entries."""
     source = [dict(PRICE)]
