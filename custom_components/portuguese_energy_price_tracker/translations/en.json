@@ -21,12 +21,20 @@
         "data": {
           "display_name": "Display Name",
           "vat": "VAT Rate (%)",
-          "include_vat": "Include VAT in prices"
+          "include_vat": "Include VAT in prices",
+          "energy_sensor": "Grid import energy sensor",
+          "cycle_start_day": "First day of the billing cycle",
+          "price_adjustment": "Price adjustment (€/kWh, without VAT)",
+          "enable_debug": "Enable debug logging"
         },
         "data_description": {
           "display_name": "Friendly name for this price tracker instance",
           "vat": "VAT rate percentage (0-100)",
-          "include_vat": "When enabled, prices will include VAT. When disabled, prices will be shown without VAT."
+          "include_vat": "When enabled, prices will include VAT. When disabled, prices will be shown without VAT.",
+          "energy_sensor": "Optional. With it, the price with VAT uses the reduced rate (6%) on the first 200 kWh per 30 days of the billing cycle, then the VAT rate above. For contracts up to 6.9 kVA. Leave empty for a fixed rate.",
+          "cycle_start_day": "Day of the month (1-28) on which your invoice period starts. Only used with an energy sensor.",
+          "price_adjustment": "Added to the provider's energy price, to match your invoice. May be negative; 0 to disable.",
+          "enable_debug": "Write detailed messages to the Home Assistant log."
         }
       }
     },
@@ -35,6 +43,29 @@
     },
     "abort": {
       "already_configured": "This provider and tariff combination is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy Price Tracker - Options",
+        "data": {
+          "vat": "VAT Rate (%)",
+          "include_vat": "Include VAT in prices",
+          "energy_sensor": "Grid import energy sensor",
+          "cycle_start_day": "First day of the billing cycle",
+          "price_adjustment": "Price adjustment (€/kWh, without VAT)",
+          "enable_debug": "Enable debug logging"
+        },
+        "data_description": {
+          "vat": "VAT rate percentage (0-100)",
+          "include_vat": "When enabled, prices will include VAT. When disabled, prices will be shown without VAT.",
+          "energy_sensor": "Optional. With it, the price with VAT uses the reduced rate (6%) on the first 200 kWh per 30 days of the billing cycle, then the VAT rate above. For contracts up to 6.9 kVA. Leave empty for a fixed rate.",
+          "cycle_start_day": "Day of the month (1-28) on which your invoice period starts. Only used with an energy sensor.",
+          "price_adjustment": "Added to the provider's energy price, to match your invoice. May be negative; 0 to disable.",
+          "enable_debug": "Write detailed messages to the Home Assistant log."
+        }
+      }
     }
   }
 }

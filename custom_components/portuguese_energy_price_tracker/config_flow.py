@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -9,17 +10,23 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers import selector
 import homeassistant.helpers.config_validation as cv
 
 from .const import (
+    CONF_CYCLE_START_DAY,
     CONF_DISPLAY_NAME,
     CONF_ENABLE_DEBUG,
+    CONF_ENERGY_SENSOR,
     CONF_INCLUDE_VAT,
+    CONF_PRICE_ADJUSTMENT,
     CONF_PROVIDER,
     CONF_TARIFF,
     CONF_VAT,
+    DEFAULT_CYCLE_START_DAY,
     DEFAULT_ENABLE_DEBUG,
     DEFAULT_INCLUDE_VAT,
+    DEFAULT_PRICE_ADJUSTMENT,
     DEFAULT_VAT,
     DOMAIN,
     PROVIDERS,
@@ -27,6 +34,35 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _invoice_schema(current: Mapping[str, Any]) -> dict:
+    """Fields that bring the price closer to the invoice, filled with the current values."""
+    return {
+        # Not a default: a default would come back when the user clears the field
+        vol.Optional(
+            CONF_ENERGY_SENSOR,
+            description={"suggested_value": current.get(CONF_ENERGY_SENSOR)},
+        ): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="energy")
+        ),
+        vol.Optional(
+            CONF_CYCLE_START_DAY,
+            default=current.get(CONF_CYCLE_START_DAY, DEFAULT_CYCLE_START_DAY),
+        ): vol.All(vol.Coerce(int), vol.Range(min=1, max=28)),
+        vol.Optional(
+            CONF_PRICE_ADJUSTMENT,
+            default=current.get(CONF_PRICE_ADJUSTMENT, DEFAULT_PRICE_ADJUSTMENT),
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=-0.1,
+                max=0.1,
+                step=0.0001,
+                unit_of_measurement="€/kWh",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+    }
 
 
 class EnergyPriceTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -121,6 +157,9 @@ class EnergyPriceTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_VAT: user_input.get(CONF_VAT, DEFAULT_VAT),
                 CONF_INCLUDE_VAT: user_input.get(CONF_INCLUDE_VAT, DEFAULT_INCLUDE_VAT),
                 CONF_ENABLE_DEBUG: user_input.get(CONF_ENABLE_DEBUG, DEFAULT_ENABLE_DEBUG),
+                CONF_ENERGY_SENSOR: user_input.get(CONF_ENERGY_SENSOR),
+                CONF_CYCLE_START_DAY: user_input.get(CONF_CYCLE_START_DAY, DEFAULT_CYCLE_START_DAY),
+                CONF_PRICE_ADJUSTMENT: user_input.get(CONF_PRICE_ADJUSTMENT, DEFAULT_PRICE_ADJUSTMENT),
             }
 
             # Check for duplicate entries
@@ -144,6 +183,7 @@ class EnergyPriceTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Coerce(int), vol.Range(min=0, max=100)
                 ),
                 vol.Optional(CONF_INCLUDE_VAT, default=DEFAULT_INCLUDE_VAT): cv.boolean,
+                **_invoice_schema({}),
                 vol.Optional(CONF_ENABLE_DEBUG, default=DEFAULT_ENABLE_DEBUG): cv.boolean,
             }
         )
@@ -175,8 +215,11 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     ) -> FlowResult:
         """Manage the options."""
         if user_input is not None:
-            # Update config entry with new options
-            return self.async_create_entry(title="", data=user_input)
+            # The options are merged over the entry data, so a cleared sensor must be saved as None
+            return self.async_create_entry(
+                title="",
+                data={**user_input, CONF_ENERGY_SENSOR: user_input.get(CONF_ENERGY_SENSOR)},
+            )
 
         # Get current values
         current_vat = self.config_entry.data.get(CONF_VAT, DEFAULT_VAT)
@@ -199,6 +242,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_INCLUDE_VAT,
                         default=current_include_vat,
                     ): cv.boolean,
+                    **_invoice_schema(self.config_entry.data),
                     vol.Optional(
                         CONF_ENABLE_DEBUG,
                         description={"suggested_value": current_enable_debug},

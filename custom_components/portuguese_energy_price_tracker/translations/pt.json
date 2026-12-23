@@ -1,0 +1,71 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy Price Tracker - Escolher comercializador",
+        "description": "Escolha o seu comercializador de energia. Existem {provider_count} disponíveis.",
+        "data": {
+          "provider": "Comercializador"
+        }
+      },
+      "tariff": {
+        "title": "Energy Price Tracker - Escolher tarifa",
+        "description": "Escolha o tipo de tarifa de {provider}. Existem {tariff_count} disponíveis.",
+        "data": {
+          "tariff": "Tipo de tarifa"
+        }
+      },
+      "options": {
+        "title": "Energy Price Tracker - Configuração",
+        "description": "Configure {provider} - {tariff}",
+        "data": {
+          "display_name": "Nome",
+          "vat": "Taxa de IVA (%)",
+          "include_vat": "Incluir IVA nos preços",
+          "energy_sensor": "Sensor de energia importada da rede",
+          "cycle_start_day": "Primeiro dia do ciclo de faturação",
+          "price_adjustment": "Acerto ao preço (€/kWh, sem IVA)",
+          "enable_debug": "Ativar registo de depuração"
+        },
+        "data_description": {
+          "display_name": "Nome a mostrar para este tarifário",
+          "vat": "Percentagem de IVA (0-100)",
+          "include_vat": "Quando ativo, os preços incluem IVA. Quando inativo, são mostrados sem IVA.",
+          "energy_sensor": "Opcional. Com ele, o preço com IVA usa a taxa reduzida (6%) nos primeiros 200 kWh por 30 dias do ciclo de faturação e, a partir daí, a taxa de IVA indicada acima. Para contratos até 6,9 kVA. Deixe vazio para uma taxa fixa.",
+          "cycle_start_day": "Dia do mês (1-28) em que começa o período da sua fatura. Só é usado com um sensor de energia.",
+          "price_adjustment": "Somado ao preço da energia do comercializador, para o aproximar da sua fatura. Pode ser negativo; 0 para desativar.",
+          "enable_debug": "Escreve mensagens detalhadas no registo do Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "invalid_provider": "Comercializador inválido"
+    },
+    "abort": {
+      "already_configured": "Esta combinação de comercializador e tarifa já está configurada"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy Price Tracker - Opções",
+        "data": {
+          "vat": "Taxa de IVA (%)",
+          "include_vat": "Incluir IVA nos preços",
+          "energy_sensor": "Sensor de energia importada da rede",
+          "cycle_start_day": "Primeiro dia do ciclo de faturação",
+          "price_adjustment": "Acerto ao preço (€/kWh, sem IVA)",
+          "enable_debug": "Ativar registo de depuração"
+        },
+        "data_description": {
+          "vat": "Percentagem de IVA (0-100)",
+          "include_vat": "Quando ativo, os preços incluem IVA. Quando inativo, são mostrados sem IVA.",
+          "energy_sensor": "Opcional. Com ele, o preço com IVA usa a taxa reduzida (6%) nos primeiros 200 kWh por 30 dias do ciclo de faturação e, a partir daí, a taxa de IVA indicada acima. Para contratos até 6,9 kVA. Deixe vazio para uma taxa fixa.",
+          "cycle_start_day": "Dia do mês (1-28) em que começa o período da sua fatura. Só é usado com um sensor de energia.",
+          "price_adjustment": "Somado ao preço da energia do comercializador, para o aproximar da sua fatura. Pode ser negativo; 0 para desativar.",
+          "enable_debug": "Escreve mensagens detalhadas no registo do Home Assistant."
+        }
+      }
+    }
+  }
+}
