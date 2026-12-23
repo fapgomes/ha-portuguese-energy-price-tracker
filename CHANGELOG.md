@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-23
+
+### Added
+
+- **Reduced VAT**: choose a grid import energy sensor and the first day of the billing cycle, and the prices with VAT use 6% until the cycle's allowance (200 kWh per 30 days, contracts up to 6.9 kVA in mainland Portugal) is used, then the normal rate. Off by default
+- **Price adjustment**: an amount in €/kWh, without VAT, added to the energy price to match your invoice. 0 by default
+- Portuguese translation of the setup and options forms
+
+### Changed
+
+- **Repository renamed** to `fapgomes/ha-portuguese-energy-price-tracker`. Existing installations need no change: the integration domain, entities and history are the same, and GitHub redirects the old address
+
+### Fixed
+
+- Two entries for the same provider and tariff with different VAT rates could show each other's price with VAT
+
+
 ## [2.4.1] - 2026-10-12
 
 ### Added
