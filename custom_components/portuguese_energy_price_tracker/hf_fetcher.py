@@ -46,13 +46,25 @@ def _is_true(value: str | None) -> bool:
     return (value or "").strip().lower() == "true"
 
 
+def _write_cache(path: Path, content: str) -> None:
+    """Save a downloaded file. Blocking: call it outside the event loop."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_utf8_file(str(path), content)
+
+
+def _read_cache(path: Path) -> str | None:
+    """Read a saved file, None if there is none. Blocking: call it outside the event loop."""
+    if not path.exists():
+        return None
+    return path.read_text(encoding="utf-8")
+
+
 class HFDataFetcher:
     """Fetches and caches data from HuggingFace."""
 
     def __init__(self, session: aiohttp.ClientSession, data_dir: Path):
         self.session = session
         self.data_dir = data_dir
-        self.data_dir.mkdir(parents=True, exist_ok=True)
         self._constants: dict[str, float] | None = None
         self._manifest: dict[str, Any] | None = None
         self._manifest_checked: float | None = None  # time.monotonic()
@@ -72,13 +84,14 @@ class HFDataFetcher:
                     if response.status != 200:
                         raise Exception(f"HTTP {response.status} fetching {url}")
                     content = await response.text()
-                    write_utf8_file(str(cache_path), content)
+                    await asyncio.to_thread(_write_cache, cache_path, content)
                     return content
             except Exception as err:
                 if attempt == max_retries - 1:
-                    if cache_path.exists():
+                    cached = await asyncio.to_thread(_read_cache, cache_path)
+                    if cached is not None:
                         _LOGGER.warning(f"Using cached {cache_name} after fetch failure: {err}")
-                        return cache_path.read_text(encoding="utf-8")
+                        return cached
                     raise
                 wait_time = 2 ** attempt
                 _LOGGER.warning(f"Retry {attempt+1}/{max_retries} for {cache_name}: {err}")

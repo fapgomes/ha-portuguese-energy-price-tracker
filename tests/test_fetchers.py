@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from conftest import FIXTURES, TZ
+from pept import hf_fetcher
 from pept.csv_fetcher import CSVDataFetcher
 from pept.hf_fetcher import (
     HF_CONSTANTS_CSV,
@@ -86,6 +88,10 @@ class FakeSession:
 
 def run(coro):
     return asyncio.run(coro)
+
+
+async def no_wait(delay):
+    """Replace asyncio.sleep, to skip the wait between retries."""
 
 
 def test_fetch_tariff_flags(tmp_path: Path):
@@ -217,3 +223,49 @@ def test_concurrent_entries_load_data_once(tmp_path: Path):
     assert session.count(HF_CONSTANTS_CSV) == 1
     assert session.count(HF_INDEXADOS_CSV) == 1
     assert session.count(HF_MANIFEST) == 1
+
+
+@pytest.fixture
+def file_io_threads(monkeypatch) -> dict[str, set[int]]:
+    """Record the threads that each file operation of the fetcher runs in."""
+    threads: dict[str, set[int]] = {}
+
+    def record(name, func):
+        def wrapper(*args, **kwargs):
+            threads.setdefault(name, set()).add(threading.get_ident())
+            return func(*args, **kwargs)
+        return wrapper
+
+    monkeypatch.setattr(hf_fetcher, "write_utf8_file", record("write", hf_fetcher.write_utf8_file))
+    for name in ("mkdir", "exists", "read_text"):
+        monkeypatch.setattr(Path, name, record(name, getattr(Path, name)))
+    return threads
+
+
+def test_file_io_runs_outside_the_event_loop(tmp_path: Path, monkeypatch, file_io_threads):
+    """Disk access must not block Home Assistant's event loop."""
+    session = FakeSession()
+    file_io_threads.clear()  # FakeSession reads a fixture
+    monkeypatch.setattr(hf_fetcher.asyncio, "sleep", no_wait)
+    data_dir = tmp_path / "data"
+
+    async def download_then_fall_back():
+        hf = HFDataFetcher(session, data_dir)
+        first = await hf.fetch_tariff_flags()
+        hf.invalidate_cache()
+        session.bodies[HF_INDEXADOS_CSV] = None
+        return first, await hf.fetch_tariff_flags()
+
+    first, cached = run(download_then_fall_back())
+    assert cached == first
+    assert {"mkdir", "write", "read_text"} <= set(file_io_threads)
+    for name, threads in file_io_threads.items():
+        assert threading.get_ident() not in threads, f"{name} ran in the event loop"
+
+
+def test_fetch_failure_without_cached_file_raises(tmp_path: Path, monkeypatch):
+    session = FakeSession()
+    session.bodies[HF_INDEXADOS_CSV] = None
+    monkeypatch.setattr(hf_fetcher.asyncio, "sleep", no_wait)
+    with pytest.raises(Exception, match="HTTP 500"):
+        run(HFDataFetcher(session, tmp_path).fetch_tariff_flags())
