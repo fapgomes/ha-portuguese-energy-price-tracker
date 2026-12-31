@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-31
+
+### Fixed
+
+- Saving and reading the downloaded data files no longer blocks Home Assistant while the disk is busy
+
+
 ## [2.6.0] - 2026-12-23
 
 ### Added
