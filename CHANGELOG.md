@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2027-01-02
+
+### Added
+
+- `refresh_data` returns the prices of each configured tariff as a service response, also for a date other than today
+
+### Fixed
+
+- Adding another provider removed the Active Provider select and sensors until a restart
+- The Active Provider select did not list a provider that loaded after it, and could lose the selected one
+- The Active Provider sensors could stay unknown after setup or a restart
+- Reading the OMIE file and calculating the prices no longer block Home Assistant
+- `refresh_data` with today's date removed tomorrow's prices from the sensors until the next update
+
+### Removed
+
+- The "Include VAT in prices" option, which had no effect. There are always sensors with and without VAT
+
+
 ## [2.6.1] - 2026-12-31
 
 ### Fixed
