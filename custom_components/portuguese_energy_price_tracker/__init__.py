@@ -7,8 +7,9 @@ from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 import homeassistant.helpers.config_validation as cv
@@ -24,6 +25,7 @@ from .const import (
     DEFAULT_PRICE_ADJUSTMENT,
     DOMAIN,
     SCAN_INTERVAL,
+    SIGNAL_ENTRIES_CHANGED,
 )
 from .consumption import CycleVat
 from .csv_fetcher import CSVDataFetcher
@@ -505,8 +507,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Register service for data refresh
-    async def handle_refresh_data(call: ServiceCall):
-        """Handle the refresh data service call."""
+    async def handle_refresh_data(call: ServiceCall) -> ServiceResponse:
+        """Refresh the data of every entry and return its prices."""
         target_date = call.data.get("date")
         if target_date:
             target_datetime = datetime.combine(target_date, datetime.min.time())
@@ -526,24 +528,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         if not instances:
             _LOGGER.warning(f"[REFRESH] No configured instances found for data refresh")
-            return
+            return {"instances": []}
 
         _LOGGER.info(f"[REFRESH] Found {len(instances)} instance(s) to refresh data for")
 
         # Refresh for all configured instances
         success_count = 0
         failed_count = 0
+        results = []
 
         for coord in instances:
+            result = {
+                "display_name": coord.display_name,
+                "provider": coord.provider,
+                "tariff": coord.tariff,
+                "prices": [],
+            }
+            results.append(result)
             try:
                 _LOGGER.info(
                     f"[REFRESH] Processing instance: {coord.display_name} "
                     f"({coord.provider} - {coord.tariff})"
                 )
-                await coord.refresh_data(target_date=target_datetime, bypass_cache=True)
+                result["prices"] = await coord.refresh_data(target_date=target_datetime, bypass_cache=True)
                 success_count += 1
             except Exception as err:
                 failed_count += 1
+                result["error"] = str(err)
                 _LOGGER.error(
                     f"[REFRESH] Failed to refresh data for {coord.display_name}: {err}"
                 )
@@ -553,13 +564,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"[REFRESH] Data refresh completed{date_msg}. "
             f"Success: {success_count}, Failed: {failed_count}"
         )
+        return {"instances": results}
 
     hass.services.async_register(
         DOMAIN,
         SERVICE_REFRESH_DATA,
         handle_refresh_data,
         schema=SERVICE_REFRESH_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
+
+    async_dispatcher_send(hass, SIGNAL_ENTRIES_CHANGED)
 
     return True
 
@@ -584,6 +599,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id)
+        async_dispatcher_send(hass, SIGNAL_ENTRIES_CHANGED)
 
     # Remove service and shared fetcher if no more entries
     if not hass.data[DOMAIN]:
@@ -593,7 +609,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
-async def async_remove_entry(_hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Handle removal of an entry.
 
     Note: CSV cache files are shared between all providers/tariffs and are
@@ -604,6 +620,8 @@ async def async_remove_entry(_hass: HomeAssistant, entry: ConfigEntry) -> None:
         f"Removed config entry for {entry.data.get('provider')} - "
         f"{entry.data.get('tariff')} ({entry.title})"
     )
+    # On unload the entry still existed
+    async_dispatcher_send(hass, SIGNAL_ENTRIES_CHANGED)
 
 
 def _get_shared_fetcher(hass: HomeAssistant) -> CSVDataFetcher:
@@ -626,7 +644,6 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
         self.tariff = entry.data["tariff"]
         self.display_name = entry.data.get("display_name", f"{self.provider} {self.tariff}")
         self.vat = entry.data.get("vat", 23)
-        self.include_vat = entry.data.get("include_vat", True)
         self.price_adjustment = entry.data.get(CONF_PRICE_ADJUSTMENT, DEFAULT_PRICE_ADJUSTMENT)
 
         # Without an energy sensor the VAT rate is fixed
@@ -704,11 +721,14 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
             _LOGGER.error(f"[UPDATE] Error fetching data for {self.display_name}: {err}", exc_info=True)
             raise UpdateFailed(f"Error fetching data: {err}")
 
-    async def refresh_data(self, target_date: datetime | None = None, bypass_cache: bool = False):
-        """Refresh data for a specific date or today (and tomorrow if refreshing today)."""
+    async def refresh_data(self, target_date: datetime | None = None, bypass_cache: bool = False) -> list[dict]:
+        """Calculate the prices of a date, or of today and tomorrow, and return them.
+
+        The sensors hold today and tomorrow, so another date does not change them.
+        """
         try:
-            # If refreshing today (target_date is None), fetch both today and tomorrow
-            if target_date is None:
+            today = dt_util.now().date()
+            if target_date is None or target_date.date() == today:
                 _LOGGER.info(
                     f"[REFRESH] Fetching data for {self.display_name}: today and tomorrow"
                 )
@@ -739,7 +759,11 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                 )
 
                 # Update coordinator data with combined prices
-                self.async_set_updated_data(self._process_prices(await self._apply_options(all_prices)))
+                prices = await self._apply_options(all_prices)
+                self.async_set_updated_data(self._process_prices(prices))
+                if target_date is not None:
+                    return prices[:len(today_prices)]
+                return prices
 
             else:
                 # Refreshing a specific date
@@ -759,9 +783,7 @@ class EnergyPriceCoordinator(DataUpdateCoordinator):
                     f"[REFRESH] Successfully fetched {len(prices)} price entries for {self.display_name}"
                 )
 
-                # Only update coordinator if refreshing today
-                if target_date.date() == dt_util.now().date():
-                    self.async_set_updated_data(self._process_prices(await self._apply_options(prices)))
+                return await self._apply_options(prices)
 
         except Exception as err:
             _LOGGER.error(

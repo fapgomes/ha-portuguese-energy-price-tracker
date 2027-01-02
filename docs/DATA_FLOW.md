@@ -150,7 +150,8 @@ flowchart TD
 2. Service handler iterates all coordinators
 3. Each coordinator fetches with `bypass_cache=True`
 4. Optional: specific date can be requested for historical lookup
-5. Updates only affect coordinator data if date == today
+5. Updates only affect coordinator data if date == today (or not given)
+6. The prices of every coordinator are returned as the service response
 
 ## Caching Strategy
 

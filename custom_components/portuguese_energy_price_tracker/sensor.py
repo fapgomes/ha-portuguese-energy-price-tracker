@@ -14,11 +14,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CURRENCY_EURO, UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import EnergyPriceCoordinator
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_ENTRIES_CHANGED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -813,6 +814,16 @@ class ActiveProviderBaseSensor(SensorEntity):
 
         self.async_on_remove(
             self._hass.bus.async_listen("state_changed", _update_callback)
+        )
+
+        @callback
+        def _entries_changed() -> None:
+            """Look for the provider sensor again: its entry may have loaded after this one."""
+            self._cached_provider_entity_id = None
+            self.async_schedule_update_ha_state(force_refresh=True)
+
+        self.async_on_remove(
+            async_dispatcher_connect(self._hass, SIGNAL_ENTRIES_CHANGED, _entries_changed)
         )
 
         # Trigger initial state update after a short delay to let provider sensors register

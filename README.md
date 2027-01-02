@@ -152,21 +152,38 @@ Each entry in the price arrays (and the Current Price sensors, including the Act
 
 ### `portuguese_energy_price_tracker.refresh_data`
 
-Manually refresh energy price data.
+Recalculate the prices of all configured tariffs. The sensors are updated with today and tomorrow, and the prices are returned as a service response.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `date` | No | Specific date (YYYY-MM-DD). Defaults to today. |
+| `date` | No | Return the prices of this date (YYYY-MM-DD). A date other than today does not change the sensors. Defaults to today and tomorrow. |
 
 ```yaml
 # Refresh today's data
 service: portuguese_energy_price_tracker.refresh_data
 
-# Fetch data for specific date
+# Get the prices of a specific date
 service: portuguese_energy_price_tracker.refresh_data
 data:
   date: "2026-03-22"
+response_variable: result
 ```
+
+The response has one item per configured tariff:
+
+```yaml
+instances:
+  - display_name: "..."
+    provider: "..."
+    tariff: SIMPLE
+    prices: # 15-minute intervals, with the fields of the All Prices sensor
+      - datetime: "2026-03-22T00:00:00+00:00"
+        price: 0.12345
+        price_w_vat: 0.15184
+        # ...
+```
+
+`prices` is empty when there is no data for the date. If a tariff fails, its item has an `error`. `price_w_vat` uses the VAT rate that applies now, also for past dates.
 
 ## Data Source
 

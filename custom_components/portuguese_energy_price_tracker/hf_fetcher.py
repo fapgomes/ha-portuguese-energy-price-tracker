@@ -59,6 +59,24 @@ def _read_cache(path: Path) -> str | None:
     return path.read_text(encoding="utf-8")
 
 
+def _parse_omie(content: str) -> dict[str, list[dict]]:
+    """Parse the OMIE CSV into rows by date. Slow: call it outside the event loop."""
+    rows_by_date: dict[str, list[dict]] = {}
+    reader = csv.DictReader(StringIO(content))
+    for row in reader:
+        raw_date = (row.get("\ufeffData") or row.get("Data", "")).strip()
+        if not raw_date:
+            continue
+        try:
+            parsed = datetime.strptime(raw_date, "%m/%d/%Y")
+            date_key = parsed.strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+
+        rows_by_date.setdefault(date_key, []).append(row)
+    return rows_by_date
+
+
 class HFDataFetcher:
     """Fetches and caches data from HuggingFace."""
 
@@ -158,22 +176,8 @@ class HFDataFetcher:
         content = await self._fetch_url(HF_OMIE_CSV, "hf_omie_perdas_ciclos.csv")
         content = self._strip_bom(content)
 
-        self._omie_cache.clear()
-        reader = csv.DictReader(StringIO(content))
-        for row in reader:
-            raw_date = (row.get("\ufeffData") or row.get("Data", "")).strip()
-            if not raw_date:
-                continue
-            try:
-                parsed = datetime.strptime(raw_date, "%m/%d/%Y")
-                date_key = parsed.strftime("%Y-%m-%d")
-            except ValueError:
-                continue
-
-            if date_key not in self._omie_cache:
-                self._omie_cache[date_key] = []
-            self._omie_cache[date_key].append(row)
-
+        # Replaced, never changed in place: prices are calculated in a worker thread
+        self._omie_cache = await asyncio.to_thread(_parse_omie, content)
         self._omie_loaded = True
         _LOGGER.info(f"Loaded OMIE data: {len(self._omie_cache)} dates")
 
@@ -256,5 +260,5 @@ class HFDataFetcher:
         self._manifest = None
         self._manifest_checked = None
         self._tariff_flags = None
-        self._omie_cache.clear()
+        self._omie_cache = {}
         self._omie_loaded = False

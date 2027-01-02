@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from conftest import FIXTURES, TZ
-from pept import hf_fetcher
+from pept import csv_fetcher, hf_fetcher
 from pept.csv_fetcher import CSVDataFetcher
 from pept.hf_fetcher import (
     HF_CONSTANTS_CSV,
@@ -269,3 +269,51 @@ def test_fetch_failure_without_cached_file_raises(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(hf_fetcher.asyncio, "sleep", no_wait)
     with pytest.raises(Exception, match="HTTP 500"):
         run(HFDataFetcher(session, tmp_path).fetch_tariff_flags())
+
+
+def test_parsing_and_pricing_run_outside_the_event_loop(tmp_path: Path, monkeypatch):
+    """The OMIE file has 70,000 rows: going through them must not block Home Assistant."""
+    threads: dict[str, int] = {}
+
+    def record(name, func):
+        def wrapper(*args, **kwargs):
+            threads[name] = threading.get_ident()
+            return func(*args, **kwargs)
+        return wrapper
+
+    monkeypatch.setattr(hf_fetcher, "_parse_omie", record("parse", hf_fetcher._parse_omie))
+    monkeypatch.setattr(csv_fetcher, "compute_day", record("compute", csv_fetcher.compute_day))
+    monkeypatch.setattr(HFDataFetcher, "get_year_rows", record("year_rows", HFDataFetcher.get_year_rows))
+    fetcher = CSVDataFetcher(FakeSession(), tmp_path)
+    assert run(fetcher.get_prices(*IBERDROLA, target_date=datetime(2026, 10, 2, tzinfo=TZ)))
+    assert set(threads) == {"parse", "compute", "year_rows"}
+    assert threading.get_ident() not in threads.values()
+
+
+def test_data_change_during_calculation_leaves_no_old_prices(tmp_path: Path, monkeypatch):
+    """A reload while prices are calculated must not leave the old ones in the cache."""
+    session = FakeSession()
+    fetcher = CSVDataFetcher(session, tmp_path)
+    day = datetime(2026, 10, 2, tzinfo=TZ)
+    started, resume = threading.Event(), threading.Event()
+    compute_day = csv_fetcher.compute_day
+
+    def slow_compute(**kwargs):
+        started.set()
+        resume.wait(5)
+        return compute_day(**kwargs)
+
+    async def change_while_calculating():
+        monkeypatch.setattr(csv_fetcher, "compute_day", slow_compute)
+        first = asyncio.create_task(fetcher.get_prices(*IBERDROLA, target_date=day))
+        await asyncio.to_thread(started.wait, 5)
+        session.bodies[HF_OMIE_CSV] = omie_csv(((1, 40.0), (2, 160.0)))
+        session.set_manifest(constantes="c1", indexados="i1", omie="o2")
+        second = asyncio.create_task(fetcher.get_prices(*IBERDROLA, target_date=day, bypass_cache=True))
+        await asyncio.sleep(0.05)
+        resume.set()
+        return await first, await second, await fetcher.get_prices(*IBERDROLA, target_date=day)
+
+    before, after, cached = run(change_while_calculating())
+    assert after[0]["provider_price"] > before[0]["provider_price"]
+    assert cached == after

@@ -19,7 +19,7 @@ from .const import (
     CONF_DISPLAY_NAME,
     CONF_ENABLE_DEBUG,
     CONF_ENERGY_SENSOR,
-    CONF_INCLUDE_VAT,
+    CONF_MIGRATION_VERSION,
     CONF_PRICE_ADJUSTMENT,
     CONF_PROVIDER,
     CONF_TARIFF,
@@ -27,10 +27,10 @@ from .const import (
     CONTRACTED_POWERS,
     DEFAULT_CYCLE_START_DAY,
     DEFAULT_ENABLE_DEBUG,
-    DEFAULT_INCLUDE_VAT,
     DEFAULT_PRICE_ADJUSTMENT,
     DEFAULT_VAT,
     DOMAIN,
+    MIGRATION_VERSION,
     PROVIDERS,
     TARIFF_NAMES,
 )
@@ -195,13 +195,13 @@ class EnergyPriceTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             # Build final config
             config_data = {
+                CONF_MIGRATION_VERSION: MIGRATION_VERSION,
                 CONF_PROVIDER: self._provider,
                 CONF_TARIFF: self._tariff,
                 CONF_DISPLAY_NAME: user_input.get(
                     CONF_DISPLAY_NAME, f"{self._provider} {TARIFF_NAMES.get(self._tariff, self._tariff)}"
                 ),
                 CONF_VAT: user_input.get(CONF_VAT, DEFAULT_VAT),
-                CONF_INCLUDE_VAT: user_input.get(CONF_INCLUDE_VAT, DEFAULT_INCLUDE_VAT),
                 CONF_ENABLE_DEBUG: user_input.get(CONF_ENABLE_DEBUG, DEFAULT_ENABLE_DEBUG),
                 CONF_CONTRACTED_POWER: self._power,
                 CONF_ENERGY_SENSOR: user_input.get(CONF_ENERGY_SENSOR),
@@ -232,7 +232,6 @@ class EnergyPriceTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_VAT, default=DEFAULT_VAT): vol.All(
                     vol.Coerce(int), vol.Range(min=0, max=100)
                 ),
-                vol.Optional(CONF_INCLUDE_VAT, default=DEFAULT_INCLUDE_VAT): cv.boolean,
                 **_invoice_schema(suggestions, self._power),
                 vol.Optional(CONF_ENABLE_DEBUG, default=DEFAULT_ENABLE_DEBUG): cv.boolean,
             }
@@ -303,9 +302,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
         # Get current values
         current_vat = self.config_entry.data.get(CONF_VAT, DEFAULT_VAT)
-        current_include_vat = self.config_entry.data.get(
-            CONF_INCLUDE_VAT, DEFAULT_INCLUDE_VAT
-        )
         current_enable_debug = self.config_entry.data.get(
             CONF_ENABLE_DEBUG, DEFAULT_ENABLE_DEBUG
         )
@@ -318,10 +314,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_VAT,
                         default=current_vat,
                     ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
-                    vol.Optional(
-                        CONF_INCLUDE_VAT,
-                        default=current_include_vat,
-                    ): cv.boolean,
                     **_invoice_schema(suggestions, self._power),
                     vol.Optional(
                         CONF_ENABLE_DEBUG,

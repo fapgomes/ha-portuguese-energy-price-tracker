@@ -114,43 +114,72 @@ class CSVDataFetcher:
                 _LOGGER.debug(f"Using cached prices for {cache_key} on {date_key}")
                 return cached[cache_key]
 
+        # Held until the prices are cached, so that a change of the HuggingFace data
+        # cannot clear the cache in between and leave old prices in it
         async with self._hf_lock:
             await self.hf.load_omie_data()
             constants = await self.hf.fetch_constants()
             tariff_flags = await self.hf.fetch_tariff_flags()
 
-        flags = tariff_flags.get(provider)
-        if flags is None:
-            flags = TariffFlags()
-            if provider not in self._warned_unlisted:
-                self._warned_unlisted.add(provider)
-                _LOGGER.warning(
-                    f"Provider '{provider}' is no longer listed in Indexados.csv; "
-                    f"assuming TSE and TAR are not included in its energy price"
-                )
+            flags = tariff_flags.get(provider)
+            if flags is None:
+                flags = TariffFlags()
+                if provider not in self._warned_unlisted:
+                    self._warned_unlisted.add(provider)
+                    _LOGGER.warning(
+                        f"Provider '{provider}' is no longer listed in Indexados.csv; "
+                        f"assuming TSE and TAR are not included in its energy price"
+                    )
 
-        # Get OMIE rows for the target date
+            try:
+                prices = await asyncio.to_thread(
+                    self._calculate_prices, provider, tariff, target_date, constants, flags
+                )
+            except KeyError as err:
+                _LOGGER.warning(
+                    f"Cannot price {provider} - {tariff} on {date_key}: "
+                    f"{err} is missing from the HuggingFace data"
+                )
+                return []
+            if not prices:
+                _LOGGER.info(f"No OMIE data for {date_key}")
+                return []
+
+            _LOGGER.info(f"Calculated {len(prices)} prices for {provider} - {tariff} on {date_key}")
+
+            # Cache the result
+            if date_key not in self.cache._cache:
+                self.cache._cache[date_key] = {}
+            self.cache._cache[date_key][cache_key] = prices
+            self.cache._cache_times[date_key] = datetime.now()
+
+            return prices
+
+    def _calculate_prices(
+        self,
+        provider: str,
+        tariff: str,
+        target_date: datetime,
+        constants: dict[str, float],
+        flags: TariffFlags,
+    ) -> list[dict]:
+        """Price every interval of a day, [] without OMIE data for it.
+
+        Slow, as it goes through a year of rows: call it outside the event loop.
+        """
         omie_rows = self.hf.get_omie_for_date(target_date)
         if not omie_rows:
-            _LOGGER.info(f"No OMIE data for {date_key}")
             return []
 
-        try:
-            computed = compute_day(
-                tariff_name=provider,
-                tariff_code=tariff,
-                day_rows=omie_rows,
-                month_rows=self.hf.get_month_to_date_rows(target_date),
-                year_rows=self.hf.get_year_rows(target_date.year),
-                constants=constants,
-                flags=flags,
-            )
-        except KeyError as err:
-            _LOGGER.warning(
-                f"Cannot price {provider} - {tariff} on {date_key}: "
-                f"{err} is missing from the HuggingFace data"
-            )
-            return []
+        computed = compute_day(
+            tariff_name=provider,
+            tariff_code=tariff,
+            day_rows=omie_rows,
+            month_rows=self.hf.get_month_to_date_rows(target_date),
+            year_rows=self.hf.get_year_rows(target_date.year),
+            constants=constants,
+            flags=flags,
+        )
 
         prices = []
         for row, values in zip(omie_rows, computed):
@@ -180,13 +209,5 @@ class CSVDataFetcher:
                 "market_price": round(float(row.get("OMIE", 0)) / 1000, 5),  # €/MWh -> €/kWh
                 "tar_cost": round(values["tar_cost"], 5),
             })
-
-        _LOGGER.info(f"Calculated {len(prices)} prices for {provider} - {tariff} on {date_key}")
-
-        # Cache the result
-        if date_key not in self.cache._cache:
-            self.cache._cache[date_key] = {}
-        self.cache._cache[date_key][cache_key] = prices
-        self.cache._cache_times[date_key] = datetime.now()
 
         return prices

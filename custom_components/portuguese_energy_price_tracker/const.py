@@ -3,12 +3,19 @@ from typing import Final
 
 DOMAIN: Final = "portuguese_energy_price_tracker"
 
+# Version of the entity migrations in __init__.py. New entries are saved with it,
+# so that only entries of older versions are migrated
+CONF_MIGRATION_VERSION: Final = "migration_version"
+MIGRATION_VERSION: Final = 9
+
+# Dispatcher signal sent when an entry is loaded, unloaded or removed
+SIGNAL_ENTRIES_CHANGED: Final = f"{DOMAIN}_entries_changed"
+
 # Configuration
 CONF_PROVIDER: Final = "provider"
 CONF_TARIFF: Final = "tariff"
 CONF_DISPLAY_NAME: Final = "display_name"
 CONF_VAT: Final = "vat"
-CONF_INCLUDE_VAT: Final = "include_vat"
 CONF_ENABLE_DEBUG: Final = "enable_debug"
 CONF_ENERGY_SENSOR: Final = "energy_sensor"
 CONF_CYCLE_START_DAY: Final = "cycle_start_day"
@@ -24,7 +31,6 @@ CONTRACTED_POWERS: Final = [
 DEFAULT_SCAN_INTERVAL: Final = 300  # 5 minutes
 SCAN_INTERVAL: Final = DEFAULT_SCAN_INTERVAL
 DEFAULT_VAT: Final = 23
-DEFAULT_INCLUDE_VAT: Final = True
 DEFAULT_ENABLE_DEBUG: Final = False
 DEFAULT_CYCLE_START_DAY: Final = 1
 DEFAULT_PRICE_ADJUSTMENT: Final = 0.0  # €/kWh, without VAT

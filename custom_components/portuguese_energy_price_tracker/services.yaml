@@ -2,11 +2,11 @@
 
 refresh_data:
   name: Refresh Energy Price Data
-  description: Manually refresh energy price data from GitHub CSV. Can optionally specify a date to fetch historical data.
+  description: Recalculate the prices of all configured tariffs and return them. Without a date, updates the sensors with today and tomorrow.
   fields:
     date:
       name: Date
-      description: Optional date to fetch data for (YYYY-MM-DD format). If not specified, fetches today's data. Always bypasses cache.
+      description: Optional date (YYYY-MM-DD) to return the prices of. A date other than today does not change the sensors.
       required: false
       example: "2025-11-16"
       selector:

@@ -7,11 +7,11 @@ from typing import Any
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_ENTRIES_CHANGED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,32 +75,31 @@ class ActiveProviderSelect(SelectEntity, RestoreEntity):
                 _LOGGER.info(f"Restored previous provider selection: {last_state.state}")
 
         # Update options when entity is added
-        await self._update_options()
+        self._update_options()
 
-        # Listen for config entry changes to update options
-        @callback
-        def _entry_changed(event=None):
-            """Update options when config entries change."""
-            self.hass.async_create_task(self._update_options())
-
-        # Subscribe to config entry updates
+        # And whenever an entry is loaded, unloaded or removed
         self.async_on_remove(
-            self._hass.bus.async_listen("config_entry_discovered", _entry_changed)
+            async_dispatcher_connect(self._hass, SIGNAL_ENTRIES_CHANGED, self._update_options)
         )
 
-    async def _update_options(self) -> None:
-        """Update available provider options from all configured entries."""
+    @callback
+    def _update_options(self) -> None:
+        """Update available provider options from all configured entries.
+
+        Entries that are not loaded are included: the selected provider must not
+        change because it loads after this entity, or while it is reloaded.
+        """
         options = []
 
-        # Get all coordinator instances
-        if DOMAIN in self._hass.data:
-            for entry_id, coordinator in self._hass.data[DOMAIN].items():
-                if hasattr(coordinator, "display_name"):
-                    # Use display name as option
-                    display_name = coordinator.display_name
-                    _LOGGER.debug(f"Select: Found coordinator with display_name='{display_name}' (provider={coordinator.provider}, tariff={coordinator.tariff})")
-                    if display_name and display_name not in options:
-                        options.append(display_name)
+        for entry in self._hass.config_entries.async_entries(DOMAIN):
+            if entry.disabled_by is not None:
+                continue
+            # Same name as the coordinator's, which the routing sensors look for
+            display_name = entry.data.get(
+                "display_name", f"{entry.data['provider']} {entry.data['tariff']}"
+            )
+            if display_name and display_name not in options:
+                options.append(display_name)
 
         # Handle empty configuration gracefully
         if not options:
